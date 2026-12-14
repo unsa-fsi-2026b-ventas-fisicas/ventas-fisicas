@@ -1,6 +1,9 @@
-from django.test import SimpleTestCase, override_settings
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
-from .stock_mock import consultar_stock, AlmacenNoDisponible
+
+from .models import ArticuloDemo, Caja, Perfil
+from .stock_mock import AlmacenNoDisponible, consultar_stock
 
 
 class StockMockTests(SimpleTestCase):
@@ -49,12 +52,26 @@ class StockMockTests(SimpleTestCase):
         self.assertIn("Servicio simulado de Almacén no disponible", str(ctx.exception))
 
 
-@override_settings(ALLOWED_HOSTS=["testserver", "localhost", "127.0.0.1"])
-class StockApiTests(SimpleTestCase):
+@override_settings(
+    SIMULAR_FALLOS=True, ALLOWED_HOSTS=["testserver", "localhost", "127.0.0.1"]
+)
+class StockApiTests(TestCase):
     """Pruebas de integración de la API para el endpoint de consulta de stock."""
 
     def setUp(self):
         self.client = APIClient()
+        caja = Caja.objects.create(empresa="Tienda de prueba")
+        usuario = get_user_model().objects.create_user("cajero")
+        Perfil.objects.create(usuario=usuario, caja=caja)
+        ArticuloDemo.objects.create(
+            caja=caja,
+            codigo="ART001",
+            descripcion="Teclado",
+            barras="1",
+            precio="45",
+            disponible=10,
+        )
+        self.client.force_login(usuario)
 
     def test_api_stock_articulo_conocido(self):
         """GET /api/stock/<codigo>/ retorna 200 y los datos del artículo."""
@@ -72,7 +89,9 @@ class StockApiTests(SimpleTestCase):
 
     def test_api_stock_modo_insuficiente(self):
         """GET /api/stock/<codigo>/ con cabecera X-Mock-Stock-Mode: insuficiente."""
-        response = self.client.get("/api/stock/ART001/", HTTP_X_MOCK_STOCK_MODE="insuficiente")
+        response = self.client.get(
+            "/api/stock/ART001/", HTTP_X_MOCK_STOCK_MODE="insuficiente"
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["StkCanDis"], 1)
 

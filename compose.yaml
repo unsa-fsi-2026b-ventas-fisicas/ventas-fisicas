@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ventas_fisicas
+      POSTGRES_USER: ventas
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD en .env}
+    volumes:
+      - datos_caja:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ventas -d ventas_fisicas"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  caja:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ventas_fisicas
+      DB_USER: ventas
+      DB_PASSWORD: ${DB_PASSWORD}
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Configura DJANGO_SECRET_KEY en .env}
+      CAJA_PASSWORD: ${CAJA_PASSWORD:?Configura CAJA_PASSWORD en .env}
+      ALMACEN_URL: ${ALMACEN_URL:-}
+      ALMACEN_TOKEN: ${ALMACEN_TOKEN:-}
+      ALMACEN_EMPRESA: ${ALMACEN_EMPRESA:-Local principal}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  datos_caja:

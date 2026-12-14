@@ -1,74 +1,36 @@
-# Frontend — Ventas Físicas
+# Frontend de caja
 
-**Tribu 2 · Grupo B (Ingresos) · Equipo 3**  
-**Responsable de Frontend:** Jimenez Paredes, Fabricio Gabriel.  
-**Stack:** React + Vite + TypeScript + Tailwind CSS v4.
+Equipo 3 · Tribu 2 · Responsable de frontend del equipo: Fabricio Gabriel Jimenez Paredes.
 
-Este frontend es una **maqueta funcional de interfaz**: permite introducir datos y ver un cálculo preliminar, pero **aún no está conectado a la API de Django**. Pulsar su botón no registra ninguna venta en PostgreSQL.
+React, Vite, TypeScript y Tailwind CSS. La aplicación está dirigida al cajero de un establecimiento. El pago se registra en soles y el ticket se puede imprimir o guardar como PDF desde el diálogo de impresión del navegador.
 
-## Estructura actual
+## Pantallas
 
-```text
-frontend/
-├── README.md             Documentación de la interfaz
-├── index.html            Documento HTML con el nodo raíz
-├── package.json          Scripts y dependencias
-├── tsconfig.json         Opciones del compilador TypeScript
-├── vite.config.ts        Plugins React y Tailwind CSS para Vite
-└── src/
-    ├── main.tsx          Montaje de la aplicación React
-    ├── App.tsx           Formulario y vista previa de importes
-    └── style.css         Importa Tailwind y contiene estilos CSS propios
-```
+- **Caja.** Búsqueda por código, nombre o código de barras, filtros por familia y ticket con controles de cantidad. F2 enfoca el lector. Enter agrega la coincidencia. El operador registra efectivo o el resultado de una tarjeta simulada.
+- **Historial.** Tickets por fecha de Lima, artículos, importes, impresión y anulación con motivo durante el turno propio.
+- **Turnos.** Apertura con fondo inicial, ventas en efectivo y con tarjeta, efectivo esperado, efectivo contado y diferencia de cierre.
 
-Esta estructura es suficiente para el estado actual del frontend, **sin exigir por ahora** carpetas adicionales de componentes, páginas o servicios.
+Los artículos y los tickets se consultan en Django. Se muestran los errores que devuelve el servidor. Ante una interrupción durante el cobro, la opción de reintento utiliza la misma referencia. El servidor decide el importe final y la disponibilidad.
 
-## Estado de implementación
+## Desarrollo
 
-| Elemento | Estado real |
-|---|---|
-| React + TypeScript + Vite | Configurado en los archivos de proyecto |
-| Tailwind CSS v4 | Plugin presente y `@import "tailwindcss"` en `style.css` |
-| Estilos de pantalla | Principalmente CSS propio; aún no migrado a clases utilitarias Tailwind |
-| Formulario | Cliente, artículo, cantidad y precio unitario |
-| Importe mostrado | Subtotal, IGV referencial (18%) y total calculados en el navegador |
-| Botón | **Solo prepara una vista previa** y muestra un mensaje local |
-| Comunicación HTTP con Django | No implementada: no hay `fetch` hacia `/api/ventas/` |
-| Listado de ventas, validación real y manejo de errores API | Pendientes |
-
-## Instalación y ejecución
-
-Requiere Node.js y npm compatibles con la versión de Vite instalada. Desde `frontend/`:
+Arranca el backend en `127.0.0.1:8000`. Desde `frontend/`, con Node.js 22 y npm:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Vite normalmente abre `http://localhost:5173/`; confirmar la URL mostrada por la terminal. Para intentar construir el proyecto:
+Abre el puerto indicado por Vite, normalmente **http://127.0.0.1:5173**. El proxy envía `/api/` a Django. Para compilar la interfaz ejecuta `npm run build`. WhiteNoise sirve las fuentes y los recursos compilados al iniciar Django. Si modificas el código del ZIP y arrancas con `iniciar.py`, vuelve a compilar para que se vean tus cambios.
+
+## Prueba de navegador
+
+Con el frontend compilado, desde la raíz del proyecto y usando el entorno creado por el lanzador:
 
 ```bash
-npm run build
+.venv/bin/python -m pip install playwright
+.venv/bin/python -m playwright install chromium
+.venv/bin/python pruebas/navegador.py
 ```
 
-**La instalación y el build del frontend están pendientes de verificación.** `package.json` utiliza varias dependencias con versión `latest`; antes de un despliegue se deben fijar versiones y conservar el lockfile generado.
-
-## Comportamiento que se puede mostrar
-
-1. Abrir el formulario de nueva venta.
-2. Escribir cliente y código de artículo (ejemplo: `ART001`).
-3. Cambiar la cantidad y el precio de ejemplo.
-4. Observar el recálculo de subtotal, IGV referencial y total.
-5. Pulsar **Preparar venta (demo)** y explicar que **no** se ha enviado nada al backend.
-
-La validación del precio, los impuestos y los permisos comerciales corresponderá principalmente al backend; el valor visual es solo una ayuda preliminar.
-
-## Trabajo pendiente
-
-- Mejorar el formulario, la validación visual, los mensajes de error y el uso de clases Tailwind; revisar el diseño en escritorio y móvil.
-- Conectar `POST /api/ventas/` y `GET /api/ventas/`; mostrar los errores HTTP 400/409/503, un indicador de carga y evitar envíos duplicados.
-- Realizar pruebas de extremo a extremo una vez que la API y la base de datos estén verificadas.
-
-Una conexión local puede configurarse después mediante proxy de Vite o CORS en Django; **ninguna de esas opciones está implementada aún**.
-
-Consulta el [README general](../README.md) y el [backend](../backend/README.md) para la arquitectura completa.
+La prueba abre una base SQLite temporal, crea un cajero de prueba, escanea un artículo, recarga el borrador y simula la pérdida de la respuesta a un cobro. Luego revisa el ticket, la orden de impresión, el historial, una tarjeta rechazada, una entrega pendiente, una anulación y el cierre de caja. También comprueba el ancho de la interfaz en móvil. Puedes indicar la ruta a Chromium mediante la variable `CHROMIUM`.
